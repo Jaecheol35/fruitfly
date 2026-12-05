@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Colony} from '../simulation.js';
+test('same seed reproduces independent neural states and trajectories',()=>{const a=new Colony(42,4),b=new Colony(42,4);for(let i=0;i<50;i++){a.step();b.step();}assert.equal(a.flies[0].x,b.flies[0].x);assert.notEqual(a.flies[0].brain,a.flies[1].brain);assert.ok(Object.keys(a.flies[0].brain.postSynaptic).length>50);});
+test('food contact restores energy and consumes food',()=>{const s=new Colony(1,0),f=s.addFly(250,270);f.energy=40;s.regrow=false;const amount=s.food[0].amount;s.step();assert.ok(f.energy>40);assert.ok(s.food[0].amount<amount);});
+test('fed adults reproduce, offspring mature, population stays bounded',()=>{const s=new Colony(2,0);s.cap=8;const f=s.addFly(250,270),m=s.addFly(252,270);f.sex='F';m.sex='M';f.cooldown=m.cooldown=0;s.step();assert.equal(s.young.length,1);for(let i=0;i<370;i++)s.step();assert.ok(s.births>=1);assert.ok(s.flies.some(f=>f.generation===2));assert.ok(s.flies.length+s.young.length<=s.cap);});
+test('breeding switch and starvation work',()=>{const s=new Colony(2,0);s.reproduction=false;s.food=[];s.regrow=false;const f=s.addFly(200,200);f.energy=.01;s.step();assert.equal(s.deaths,1);assert.equal(s.flies.length,0);assert.equal(s.young.length,0);});
+test('long run remains finite and bounded',()=>{const s=new Colony(42,30);for(let i=0;i<1600;i++)s.step();assert.ok(s.births>0);for(const f of s.flies){assert.ok(Number.isFinite(f.x)&&Number.isFinite(f.y));assert.ok(f.x>=20&&f.x<=980&&f.y>=20&&f.y<=620);assert.ok(f.energy>0&&f.energy<=100);}assert.ok(s.flies.length+s.young.length<=s.cap);});
